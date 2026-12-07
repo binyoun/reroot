@@ -8,702 +8,144 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Handjet:wght@100..900&family=Syne:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+* { margin:0; padding:0; box-sizing:border-box; }
+:root { --bg-deep:#0a0f0c; --bg-card:#0d1410; --white:#e8efe9; --white-dim:rgba(232,239,233,.62); --white-faint:rgba(232,239,233,.15);
+  --green:#3a7a52; --green-light:#5aad72; --green-bright:#7dd99b; --amber:#e6a456; }
+html,body { height:100%; }
+html { font-size:16px; }
+body { font-family:'Space Mono',monospace; background:var(--bg-deep); color:var(--white); overflow:hidden; }
+#pixelCanvas { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+.bar { position:fixed; left:0; right:0; z-index:30; display:flex; align-items:center; gap:14px; padding:14px 22px; }
+.bar.top { top:0; justify-content:space-between; background:linear-gradient(var(--bg-deep),transparent); }
+.logo { font-family:'Handjet',monospace; font-size:1.4rem; font-weight:600; color:var(--green-light); text-decoration:none; letter-spacing:.05em; }
+.ctx,.back { font-size:.6rem; letter-spacing:.18em; text-transform:uppercase; color:var(--white-dim); text-decoration:none; }
+.bar.bot { bottom:0; justify-content:center; background:linear-gradient(transparent,var(--bg-deep)); padding-bottom:max(14px,env(safe-area-inset-bottom)); }
+.bar.bot button { background:rgba(10,15,12,.85); color:var(--white); border:1px solid var(--green); font:700 .8rem 'Space Mono',monospace; letter-spacing:.1em; text-transform:uppercase; padding:12px 20px; cursor:pointer; border-radius:2px; min-width:56px; }
+.bar.bot button:hover { background:var(--green); }
+#fs { min-width:0; margin-left:12px; font-weight:400; color:var(--white-dim); }
+#count { font-size:.8rem; letter-spacing:.14em; color:var(--white-dim); min-width:70px; text-align:center; }
+#prog { position:fixed; top:0; left:0; right:0; height:3px; z-index:40; background:transparent; }
+#prog i { display:block; height:100%; width:0; background:var(--green-bright); transition:width .35s; }
 
-        :root {
-            --bg-deep:      #0a0f0c;
-            --bg-card:      #0d1410;
-            --white:        #e8efe9;
-            --white-dim:    rgba(232,239,233,0.45);
-            --white-faint:  rgba(232,239,233,0.15);
-            --green:        #3a7a52;
-            --green-light:  #5aad72;
-            --green-bright: #7dd99b;
-            --green-pale:   rgba(90,173,114,0.10);
-            --green-pale2:  rgba(90,173,114,0.05);
-        }
+#deck { position:fixed; inset:0; z-index:5; }
+.slide { position:absolute; inset:0; display:none; overflow-y:auto; padding:72px 0 84px; opacity:0; }
+.slide.on { display:block; animation:in .45s ease forwards; }
+.slide.back.on { animation-name:inb; }
+@keyframes in { from{opacity:0; transform:translateX(34px);} to{opacity:1; transform:none;} }
+@keyframes inb { from{opacity:0; transform:translateX(-34px);} to{opacity:1; transform:none;} }
+.inner { width:min(1100px,100% - 44px); margin:0 auto; min-height:calc(100dvh - 156px); display:flex; flex-direction:column; justify-content:center; gap:22px; }
+.meta { position:absolute; top:62px; left:max(22px,calc(50% - 550px)); right:max(22px,calc(50% - 550px)); display:flex; justify-content:space-between; font-size:.62rem; letter-spacing:.2em; text-transform:uppercase; color:var(--green-light); z-index:2; }
+.slide .inner { padding-top:26px; }
 
-        html { font-size: 16px; scroll-behavior: smooth; }
+h1.mega { font-family:'Syne',sans-serif; font-weight:800; font-size:clamp(2.6rem,9vw,6.4rem); line-height:.98; letter-spacing:-.02em; }
+h2 { font-family:'Syne',sans-serif; font-weight:700; font-size:clamp(1.8rem,4.6vw,3.4rem); line-height:1.05; letter-spacing:-.01em; }
+.kicker { font-size:.68rem; letter-spacing:.2em; text-transform:uppercase; color:var(--green-bright); }
+.sub { font-size:clamp(.9rem,1.8vw,1.25rem); color:var(--white-dim); }
+.tags { display:flex; flex-wrap:wrap; gap:10px; }
+.tags span { font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; border:1px solid var(--white-faint); padding:7px 12px; color:var(--white-dim); }
+p { font-size:clamp(.95rem,1.7vw,1.3rem); line-height:1.65; color:var(--white-dim); }
+p b,li b,.cards b { color:var(--green-bright); font-weight:700; }
+.big { font-family:'Syne',sans-serif; font-size:clamp(1.6rem,3.8vw,3rem); line-height:1.25; color:var(--white); }
+.big em { color:var(--green-bright); font-style:normal; }
+.big2 { font-size:clamp(1.05rem,2.1vw,1.55rem); line-height:1.6; color:var(--white); }
+.note,.cap { font-size:clamp(.78rem,1.3vw,1rem); color:var(--white-dim); line-height:1.7; }
+.ck { color:var(--green-bright); border:1px dashed var(--green); padding:10px 14px; font-size:clamp(.8rem,1.3vw,1rem); }
+.quote { font-family:'Syne',sans-serif; font-style:italic; font-size:clamp(1.2rem,2.6vw,2rem); line-height:1.4; color:var(--white); border-left:3px solid var(--green-bright); padding-left:18px; }
+.prompt { font-family:'Syne',sans-serif; font-size:clamp(1.15rem,2.6vw,2rem); line-height:1.4; color:var(--white); border-left:3px solid var(--green-bright); padding:6px 0 6px 18px; }
+.prompt b { color:var(--green-bright); }
+.slide.title .inner { justify-content:center; gap:26px; }
+.slide.title::before { content:""; position:absolute; inset:0; background:url('../image/rerootshow-panoramic.jpg') center/cover; opacity:.16; filter:grayscale(1); }
+.slide.center .inner { justify-content:center; }
+.slide.act .inner { border:0; }
+.slide.act h2 { color:var(--white); }
+.lnk { color:var(--green-bright); text-decoration:none; border-bottom:1px solid var(--green); font-size:clamp(.9rem,1.6vw,1.2rem); align-self:flex-start; padding-bottom:2px; }
+.lnk.big { font-size:clamp(1.05rem,2.4vw,1.8rem); font-weight:700; word-break:break-all; }
+.lnk:hover { color:var(--white); border-color:var(--white); }
+.fig { background:var(--bg-card); border:1px solid var(--green); padding:12px; }
+.fig svg { width:100%; height:auto; display:block; }
+.fig.wide { max-width:900px; width:100%; align-self:center; }
+.fig.small { max-width:640px; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.two.top { align-items:start; gap:26px; }
+.two.top p { margin-top:10px; }
+.tick,.steps { list-style:none; counter-reset:s; display:grid; gap:10px; }
+.tick li,.steps li { font-size:clamp(.95rem,1.8vw,1.35rem); line-height:1.55; color:var(--white); padding:10px 0 10px 34px; position:relative; border-bottom:1px solid var(--white-faint); }
+.tick li::before { content:""; position:absolute; left:4px; top:1.05em; width:12px; height:12px; border:2px solid var(--green-bright); }
+.steps li { counter-increment:s; }
+.steps li::before { content:counter(s); position:absolute; left:0; top:.55em; font-family:'Handjet',monospace; font-size:1.5em; color:var(--green-bright); }
+.agenda { list-style:none; display:grid; gap:6px; }
+.agenda li { display:grid; grid-template-columns:70px 1fr; align-items:baseline; gap:14px; padding:10px 0; border-bottom:1px solid var(--white-faint); }
+.agenda b { font-family:'Handjet',monospace; font-size:2.2rem; color:var(--green-bright); font-weight:600; text-align:right; }
+.agenda span { font-size:clamp(.95rem,1.8vw,1.35rem); color:var(--white); }
+.cards { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+.cards.three { grid-template-columns:repeat(3,1fr); }
+.cards > * { display:block; border:1px solid var(--white-faint); background:var(--bg-card); padding:16px 16px; text-decoration:none; color:var(--white); transition:border-color .2s; }
+.cards a:hover { border-color:var(--green-light); }
+.cards b { display:block; font-family:'Syne',sans-serif; font-size:clamp(1.05rem,1.9vw,1.4rem); margin-bottom:6px; color:var(--white); }
+.cards span { font-size:clamp(.8rem,1.3vw,1rem); color:var(--white-dim); line-height:1.6; }
+.doors { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+.doors div { border:1px solid var(--white-faint); background:var(--bg-card); padding:14px 16px; font-size:clamp(.82rem,1.4vw,1.05rem); line-height:1.6; color:var(--white-dim); }
+.doors b { display:block; color:var(--green-bright); font-family:'Syne',sans-serif; font-size:1.1em; margin-bottom:4px; }
+.tbl { width:100%; border-collapse:collapse; }
+.tbl td { padding:12px 12px; border-bottom:1px solid var(--white-faint); vertical-align:top; font-size:clamp(.82rem,1.45vw,1.1rem); line-height:1.6; color:var(--white-dim); }
+.tbl td:first-child { color:var(--green-bright); width:34%; }
+.qrwrap { display:grid; grid-template-columns:auto 1fr; gap:30px; align-items:center; }
+.qrbox { background:#e8efe9; padding:14px; width:clamp(160px,28vw,270px); }
+.qrbox svg { width:100%; height:auto; display:block; }
+.qrwrap p { margin-top:10px; }
+.timer { display:flex; align-items:center; gap:14px; margin-top:6px; }
+.tbtn { background:transparent; color:var(--green-bright); border:1px solid var(--green); font:700 .8rem 'Space Mono',monospace; letter-spacing:.1em; text-transform:uppercase; padding:11px 16px; cursor:pointer; }
+.tbtn:hover { background:var(--green); color:var(--white); }
+.tval { font-family:'Handjet',monospace; font-size:2.6rem; color:var(--white); letter-spacing:.04em; }
+.tval.done { color:var(--amber); }
+@media (max-width:700px) {
+  .bar { padding:10px 14px; } .ctx { display:none; }
+  .two,.cards,.cards.three,.doors { grid-template-columns:1fr; } .qrwrap { grid-template-columns:1fr; }
+  .slide { padding:60px 0 78px; } .inner { min-height:calc(100dvh - 138px); gap:16px; }
+  .meta { top:52px; } .agenda li { grid-template-columns:52px 1fr; }
+}
+@media print { body { overflow:visible; } #deck,.slide { position:static; display:block!important; opacity:1; page-break-after:always; } .bar,#prog,#pixelCanvas { display:none; } }
+#pixelCanvas { opacity:.5; }
+.two .fig svg { max-height:28vh; }
+.fig.small svg { max-height:22vh; }
+@media (max-height:820px) {
+  .inner { gap:14px; }
+  h2 { font-size:clamp(1.6rem,3.8vw,2.6rem); }
+  .tick li,.steps li { padding-top:6px; padding-bottom:6px; }
+  .tick li::before { top:.85em; }
+  .fig { padding:8px; }
+  .fig.wide svg { max-height:40vh; }
+}
+@media (max-width:700px) { h1.mega { font-size:2.1rem; } #fs { display:none; } }
 
-        body {
-            font-family: 'Space Mono', monospace;
-            background: var(--bg-deep);
-            color: var(--white);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-
-        /* CANVAS */
-        #pixelCanvas {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            z-index: 0;
-            pointer-events: none;
-            opacity: 0.35;
-        }
-
-        /* NAV */
-        nav {
-            position: fixed;
-            top: 0; left: 0; right: 0;
-            z-index: 100;
-            padding: 1.2rem 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: linear-gradient(to bottom, var(--bg-deep) 0%, transparent 100%);
-        }
-        .nav-logo {
-            font-family: 'Handjet', monospace;
-            font-size: 1.4rem;
-            font-weight: 600;
-            color: var(--green-light);
-            text-decoration: none;
-            letter-spacing: 0.05em;
-        }
-        .nav-context {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.55rem;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: var(--white-dim);
-        }
-        .nav-back {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.6rem;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--white-dim);
-            text-decoration: none;
-            transition: color 0.3s ease;
-        }
-        .nav-back:hover { color: var(--green-bright); }
-
-        /* HERO */
-        .hero {
-            position: relative;
-            z-index: 1;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-end;
-            padding: 6rem 2rem 4rem;
-            overflow: hidden;
-        }
-        .hero-bg {
-            position: absolute;
-            inset: 0;
-            background-image: url('../image/rerootshow-panoramic.jpg');
-            background-size: cover;
-            background-position: center 40%;
-            filter: brightness(0.22) saturate(0.5);
-            z-index: 0;
-        }
-        .hero-overlay {
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(to top, var(--bg-deep) 25%, transparent 65%);
-            z-index: 1;
-        }
-        .hero-content {
-            position: relative;
-            z-index: 2;
-            max-width: 800px;
-        }
-        .hero-ws-label {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.52rem;
-            letter-spacing: 0.4em;
-            text-transform: uppercase;
-            color: var(--green-bright);
-            display: block;
-            margin-bottom: 1rem;
-        }
-        .hero-num {
-            font-family: 'Handjet', monospace;
-            font-size: clamp(5rem, 20vw, 13rem);
-            font-weight: 700;
-            color: var(--green-light);
-            line-height: 0.82;
-            letter-spacing: 0.02em;
-            display: block;
-        }
-        .hero-title {
-            font-family: 'Syne', sans-serif;
-            font-size: clamp(1.5rem, 4vw, 2.6rem);
-            font-weight: 700;
-            color: var(--white);
-            line-height: 1.15;
-            margin-top: 0.6rem;
-        }
-        .hero-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            margin-top: 1.8rem;
-        }
-        .hero-tag {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.48rem;
-            letter-spacing: 0.15em;
-            text-transform: uppercase;
-            color: var(--white-dim);
-            border: 1px solid var(--white-faint);
-            padding: 0.3rem 0.75rem;
-        }
-
-        /* OVERVIEW STRIP */
-        .overview {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            border-top: 1px solid var(--green);
-            border-bottom: 1px solid var(--white-faint);
-            position: relative;
-            z-index: 1;
-        }
-        .overview-item {
-            padding: 1.5rem 2rem;
-            border-right: 1px solid var(--white-faint);
-        }
-        .overview-item:last-child { border-right: none; }
-        .overview-label {
-            display: block;
-            font-family: 'Space Mono', monospace;
-            font-size: 0.48rem;
-            letter-spacing: 0.3em;
-            text-transform: uppercase;
-            color: var(--green-bright);
-            margin-bottom: 0.4rem;
-        }
-        .overview-value {
-            display: block;
-            font-family: 'Syne', sans-serif;
-            font-size: 0.88rem;
-            font-weight: 500;
-            color: var(--white-dim);
-            line-height: 1.5;
-        }
-
-        /* CONTENT WRAPPER */
-        .content { position: relative; z-index: 1; }
-
-        /* SECTION */
-        .ws-section {
-            max-width: 760px;
-            margin: 0 auto;
-            padding: 4rem 2rem;
-            border-bottom: 1px solid var(--white-faint);
-        }
-        .section-header {
-            display: flex;
-            align-items: baseline;
-            gap: 1rem;
-            margin-bottom: 2rem;
-        }
-        .section-num {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.48rem;
-            letter-spacing: 0.2em;
-            color: var(--green-light);
-            flex-shrink: 0;
-            min-width: 2rem;
-        }
-        .section-title {
-            font-family: 'Syne', sans-serif;
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: var(--white);
-            flex: 1;
-            line-height: 1.3;
-        }
-        .section-time {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.48rem;
-            letter-spacing: 0.15em;
-            color: var(--white-dim);
-            border: 1px solid var(--white-faint);
-            padding: 0.2rem 0.5rem;
-            flex-shrink: 0;
-            white-space: nowrap;
-        }
-
-        /* BODY TEXT */
-        .section-body p {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.95rem;
-            line-height: 1.95;
-            color: var(--white-dim);
-            margin-bottom: 1.2rem;
-        }
-        .section-body p:last-child { margin-bottom: 0; }
-
-        /* SUB-SECTION */
-        .sub-section { margin-top: 2.5rem; }
-        .sub-section:first-child { margin-top: 0; }
-        .sub-title {
-            font-family: 'Syne', sans-serif;
-            font-size: 0.88rem;
-            font-weight: 700;
-            color: var(--green-bright);
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            margin-bottom: 1rem;
-        }
-
-        /* QUOTE */
-        .ws-quote {
-            border-left: 2px solid var(--green-light);
-            padding: 1rem 1.5rem;
-            margin: 1.5rem 0;
-            background: var(--green-pale2);
-        }
-        .ws-quote p {
-            font-family: 'Syne', sans-serif !important;
-            font-size: 1.05rem !important;
-            font-weight: 500 !important;
-            color: var(--white) !important;
-            font-style: italic;
-            line-height: 1.65 !important;
-            margin-bottom: 0 !important;
-        }
-
-        /* ACTIVITY BOX */
-        .activity {
-            border: 1px solid var(--green-light);
-            background: var(--green-pale);
-            padding: 1.6rem;
-            margin: 2rem 0;
-        }
-        .activity-label {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.45rem;
-            letter-spacing: 0.35em;
-            text-transform: uppercase;
-            color: var(--green-bright);
-            display: block;
-            margin-bottom: 0.7rem;
-        }
-        .activity-title {
-            font-family: 'Syne', sans-serif;
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: var(--white);
-            margin-bottom: 1rem;
-        }
-        .activity-body p {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.88rem;
-            line-height: 1.88;
-            color: var(--white-dim);
-            margin-bottom: 0.8rem;
-        }
-        .activity-body p:last-child { margin-bottom: 0; }
-        .activity-prompt {
-            font-family: 'Syne', sans-serif;
-            font-size: 1rem;
-            font-weight: 600;
-            color: var(--white);
-            border-left: 2px solid var(--green-bright);
-            padding-left: 1rem;
-            margin: 1.2rem 0;
-            font-style: italic;
-            line-height: 1.6;
-        }
-        .activity-badge {
-            display: inline-block;
-            font-family: 'Space Mono', monospace;
-            font-size: 0.44rem;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: var(--green-bright);
-            border: 1px solid var(--green);
-            padding: 0.2rem 0.55rem;
-            margin-top: 1rem;
-        }
-
-        /* FULL-WIDTH IMAGE */
-        .img-full {
-            position: relative;
-            z-index: 1;
-            width: 100%;
-            overflow: hidden;
-        }
-        .img-full img {
-            width: 100%;
-            height: 420px;
-            object-fit: cover;
-            display: block;
-            filter: brightness(0.7) saturate(0.75);
-        }
-        .img-caption {
-            padding: 0.75rem 2rem;
-            font-family: 'Space Mono', monospace;
-            font-size: 0.6rem;
-            letter-spacing: 0.15em;
-            color: var(--white-faint);
-            border-bottom: 1px solid var(--white-faint);
-        }
-
-        /* 2x2 IMAGE GRID */
-        .img-grid {
-            position: relative;
-            z-index: 1;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 2px;
-            margin: 2.5rem 0;
-        }
-        .img-grid-item {
-            position: relative;
-            overflow: hidden;
-        }
-        .img-grid-item img {
-            width: 100%;
-            height: 280px;
-            object-fit: cover;
-            display: block;
-            filter: brightness(0.65) saturate(0.65);
-            transition: filter 0.4s ease;
-        }
-        .img-grid-item:hover img { filter: brightness(0.82) saturate(0.9); }
-        .img-grid-caption {
-            position: absolute;
-            bottom: 0; left: 0; right: 0;
-            padding: 1rem 0.9rem 0.7rem;
-            background: linear-gradient(to top, rgba(10,15,12,0.96) 0%, transparent 100%);
-            font-family: 'Space Mono', monospace;
-            font-size: 0.6rem;
-            letter-spacing: 0.08em;
-            color: var(--white-dim);
-            line-height: 1.6;
-        }
-
-        /* FORMAT CARDS */
-        .format-cards {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-            margin: 1.8rem 0;
-        }
-        .format-card {
-            border: 1px solid var(--green-light);
-            padding: 1.4rem;
-            background: var(--bg-card);
-        }
-        .format-card-label {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.45rem;
-            letter-spacing: 0.3em;
-            text-transform: uppercase;
-            color: var(--green-bright);
-            display: block;
-            margin-bottom: 0.5rem;
-        }
-        .format-card-title {
-            font-family: 'Syne', sans-serif;
-            font-size: 1rem;
-            font-weight: 700;
-            color: var(--white);
-            margin-bottom: 0.7rem;
-        }
-        .format-card p {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.82rem;
-            line-height: 1.82;
-            color: var(--white-dim);
-        }
-
-        /* CHECKLIST */
-        .checklist {
-            list-style: none;
-            margin: 1rem 0;
-        }
-        .checklist li {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.88rem;
-            line-height: 1.8;
-            color: var(--white-dim);
-            padding: 0.5rem 0 0.5rem 1.6rem;
-            position: relative;
-            border-bottom: 1px solid var(--white-faint);
-        }
-        .checklist li:last-child { border-bottom: none; }
-        .checklist li::before {
-            content: '□';
-            position: absolute;
-            left: 0;
-            color: var(--green-light);
-        }
-
-        /* EMAIL BOX */
-        .email-box {
-            border: 1px solid var(--green-light);
-            background: var(--green-pale);
-            padding: 2rem;
-            margin: 2rem 0;
-        }
-        .email-deadline {
-            font-family: 'Syne', sans-serif;
-            font-size: 1.3rem;
-            font-weight: 800;
-            color: var(--green-bright);
-            margin-bottom: 0.2rem;
-        }
-        .email-deadline-sub {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.62rem;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--green-light);
-            margin-bottom: 1.8rem;
-            display: block;
-            line-height: 1.7;
-        }
-        .email-fields {
-            display: flex;
-            flex-direction: column;
-            gap: 0;
-            margin-bottom: 1.5rem;
-        }
-        .email-field {
-            display: grid;
-            grid-template-columns: 11rem 1fr;
-            gap: 1rem;
-            padding: 0.6rem 0;
-            border-bottom: 1px solid var(--white-faint);
-            align-items: start;
-        }
-        .email-field:first-child { border-top: 1px solid var(--white-faint); }
-        .email-field-label {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.72rem;
-            color: var(--green-bright);
-            font-weight: 700;
-            padding-top: 0.1rem;
-        }
-        .email-field-desc {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.78rem;
-            color: var(--white-dim);
-            line-height: 1.65;
-        }
-        .email-reassurance {
-            font-family: 'Syne', sans-serif;
-            font-size: 0.92rem;
-            font-weight: 500;
-            color: var(--white-dim);
-            border-top: 1px solid var(--white-faint);
-            padding-top: 1.2rem;
-            line-height: 1.65;
-        }
-        .email-link {
-            display: inline-block;
-            margin-top: 1.2rem;
-            font-family: 'Space Mono', monospace;
-            font-size: 0.72rem;
-            letter-spacing: 0.1em;
-            color: var(--green-bright);
-            text-decoration: none;
-            border-bottom: 1px solid var(--green);
-            padding-bottom: 0.1rem;
-            transition: color 0.3s;
-        }
-        .email-link:hover { color: var(--white); border-color: var(--white); }
-
-        /* REFERENCE SECTION */
-        .ref-wrap {
-            position: relative;
-            z-index: 1;
-            max-width: 760px;
-            margin: 0 auto;
-            padding: 4rem 2rem;
-        }
-        .ref-header { margin-bottom: 2rem; }
-        .ref-label {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.48rem;
-            letter-spacing: 0.35em;
-            text-transform: uppercase;
-            color: var(--green-bright);
-            display: block;
-            margin-bottom: 0.5rem;
-        }
-        .ref-title {
-            font-family: 'Syne', sans-serif;
-            font-size: 1.15rem;
-            font-weight: 700;
-            color: var(--white);
-            margin-bottom: 0.6rem;
-        }
-        .ref-desc {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.8rem;
-            line-height: 1.85;
-            color: var(--white-dim);
-        }
-        .ref-cards { display: flex; flex-direction: column; }
-        .ref-card {
-            display: grid;
-            grid-template-columns: 1.1fr 1.6fr 1fr;
-            gap: 1.5rem;
-            padding: 1.2rem 0;
-            border-bottom: 1px solid var(--white-faint);
-            align-items: start;
-        }
-        .ref-card:last-child { border-bottom: none; }
-        .ref-name {
-            font-family: 'Syne', sans-serif;
-            font-size: 0.92rem;
-            font-weight: 700;
-            color: var(--white);
-            margin-bottom: 0.25rem;
-        }
-        .ref-project {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.58rem;
-            color: var(--green-bright);
-            letter-spacing: 0.04em;
-        }
-        .ref-statement {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.76rem;
-            line-height: 1.75;
-            color: var(--white-dim);
-        }
-        .ref-space {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.7rem;
-            line-height: 1.75;
-            color: rgba(232,239,233,0.28);
-            font-style: italic;
-        }
-
-        /* FOOTER */
-        .ws-footer {
-            position: relative;
-            z-index: 1;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 2.5rem 2rem;
-            border-top: 1px solid var(--green);
-            max-width: 760px;
-            margin: 0 auto;
-        }
-        .footer-back {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.58rem;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--white-dim);
-            text-decoration: none;
-            transition: color 0.3s;
-        }
-        .footer-back:hover { color: var(--green-bright); }
-        .footer-sig {
-            font-family: 'Space Mono', monospace;
-            font-size: 0.46rem;
-            letter-spacing: 0.15em;
-            color: var(--white-faint);
-        }
-
-        /* RESPONSIVE */
-        @media (max-width: 640px) {
-            nav { padding: 1rem; }
-            .nav-context { display: none; }
-            .overview { grid-template-columns: 1fr; }
-            .overview-item { border-right: none; border-bottom: 1px solid var(--white-faint); }
-            .overview-item:last-child { border-bottom: none; }
-            .ws-section { padding: 3rem 1.2rem; }
-            .img-full img { height: 260px; }
-            .img-grid { grid-template-columns: 1fr; }
-            .img-grid-item img { height: 230px; }
-            .format-cards { grid-template-columns: 1fr; }
-            .email-field { grid-template-columns: 1fr; gap: 0.15rem; }
-            .ref-card { grid-template-columns: 1fr; gap: 0.4rem; }
-            .ref-wrap { padding: 3rem 1.2rem; }
-            .hero { padding: 5rem 1.2rem 3rem; }
-        }
-
-        .figure { margin: 2rem 0; border: 1px solid var(--green); background: var(--bg-card); padding: 1.2rem 1rem 0.9rem; }
-        .figure svg { width: 100%; height: auto; display: block; }
-        .figure figcaption { font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--white-dim); margin-top: 0.9rem; line-height: 1.7; }
-        .fig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-        @media (max-width: 640px) { .fig-grid { grid-template-columns: 1fr; } }
-        .code { background: #060a07; border: 1px solid var(--green); border-left: 3px solid var(--green-bright); padding: 1rem 1.2rem; margin: 1.2rem 0; overflow-x: auto; font-size: 0.74rem; line-height: 1.75; color: var(--green-bright); white-space: pre; }
-        .code .c { color: var(--white-dim); }
-        .check { border: 1px dashed var(--green); padding: 0.8rem 1rem; margin: 1rem 0; font-size: 0.72rem; line-height: 1.7; color: var(--green-bright); }
-        .check b { letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.6rem; margin-right: 0.6rem; color: var(--white-dim); font-weight: 400; }
-        .refs { display: grid; gap: 0.8rem; margin: 1.2rem 0; }
-        .refs a { display: block; border: 1px solid var(--white-faint); padding: 0.9rem 1.1rem; text-decoration: none; color: var(--white); transition: border-color .2s; }
-        .refs a:hover { border-color: var(--green-light); }
-        .refs .r-name { display: block; font-family: 'Syne', sans-serif; font-weight: 600; font-size: 1rem; }
-        .refs .r-note { display: block; font-size: 0.7rem; color: var(--white-dim); line-height: 1.7; margin-top: 0.3rem; }
-        .trouble { width: 100%; border-collapse: collapse; margin: 1.2rem 0; font-size: 0.72rem; line-height: 1.7; }
-        .trouble th, .trouble td { text-align: left; padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--white-faint); vertical-align: top; }
-        .trouble th { font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--green-light); font-weight: 400; }
-        .trouble td:first-child { color: var(--green-bright); width: 38%; }
-    </style>
+</style>
 </head>
 <body>
-
-    <canvas id="pixelCanvas"></canvas>
-
-    <nav>
-        <a href="../" class="nav-logo">rễ-root</a>
-        <span class="nav-context">Speculative Design + AR · Creative Photography · RMIT Vietnam</span>
-        <a href="../workshops/" class="nav-back">&#x2190; Workshops</a>
-    </nav>
-
-    <section class="hero">
-        <div class="hero-bg"></div>
-        <div class="hero-overlay"></div>
-        <div class="hero-content">
-            <span class="hero-ws-label">Workshop 01 · Week 7 · Dec 8</span>
-            <span class="hero-num">AR</span>
-            <h1 class="hero-title">What If the Photograph<br>Woke Up</h1>
-            <div class="hero-tags">
-                <span class="hero-tag">90 Minutes</span>
-                <span class="hero-tag">Speculative Design</span>
-                <span class="hero-tag">Augmented Reality</span>
-                <span class="hero-tag">One Photo, One Layer</span>
-            </div>
-        </div>
-    </section>
-
-    <div class="overview">
-        <div class="overview-item">
-            <span class="overview-label">Duration</span>
-            <span class="overview-value">90 Minutes</span>
-        </div>
-        <div class="overview-item">
-            <span class="overview-label">Goal</span>
-            <span class="overview-value">Turn one of your photographs into a small AR work, with a "what if" behind it.</span>
-        </div>
-        <div class="overview-item">
-            <span class="overview-label">Bring</span>
-            <span class="overview-value">Your phone, with 10 to 20 photographs from your first edit saved on it.</span>
-        </div>
-    </div>
-
-    <div class="content">
-
-        <section class="ws-section">
-            <div class="section-header">
-                <span class="section-num">01</span>
-                <h2 class="section-title">Speculative Design in Fifteen Minutes</h2>
-                <span class="section-time">15 min</span>
-            </div>
-            <div class="section-body">
-                <p>Most design solves a problem. Speculative design asks a different question: <strong style="color: var(--green-bright);">what if?</strong> It does not predict the future. It builds a small piece of another world so that people can stand inside it and feel whether they want to live there.</p>
-
-                <p>Designers Anthony Dunne and Fiona Raby describe four kinds of future: the probable (what will most likely happen), the plausible (what could happen), the possible (what might happen under some conditions), and the preferable (what we would choose). Speculative work lives in the possible and the preferable, and its job is to start a conversation, not to give an answer.</p>
-
-                <p>A photograph is a strange partner for this. It holds a moment that already happened. AR lets you place a second layer on top of that moment, so the same print can also show a day that has not happened yet, or a place that never existed, or a person who is no longer there.</p>
-
-
-                <figure class="figure">
-                    <svg viewBox="0 0 640 250" role="img" aria-label="Cone of possible futures: probable inside plausible inside possible, with preferable shown as an overlapping area">
+<canvas id="pixelCanvas"></canvas>
+<header class="bar top">
+<a href="../" class="logo">rễ-root</a>
+<span class="ctx">Speculative Design + AR · Workshop 01</span>
+<a href="../workshops/" class="back">&larr; Workshops</a>
+</header>
+<main id="deck">
+<section class="slide title" data-i="1" aria-label="Slide 1"><div class="inner"><span class="kicker">Workshop 01 · Week 7 · Dec 8</span>
+<h1 class="mega">What If the<br>Photograph<br>Woke Up</h1>
+<p class="sub">Speculative Design + AR · Creative Photography · RMIT Vietnam</p>
+<div class="tags"><span>90 minutes</span><span>Use your phone</span><span>One photo, one layer</span></div></div></section>
+<section class="slide " data-i="2" aria-label="Slide 2"><div class="meta"><span>Today</span><span></span></div><div class="inner"><h2>Today in 90 minutes</h2>
+<ol class="agenda">
+<li><b>15</b><span>Speculative design and artists who ask "what if"</span></li>
+<li><b>10</b><span>Choose your photograph</span></li>
+<li><b>20</b><span>Speculate: write your "what if"</span></li>
+<li><b>30</b><span>Make it AR on your phone</span></li>
+<li><b>10</b><span>Try each other's worlds</span></li>
+<li><b>5</b><span>Before you go</span></li>
+</ol>
+<p class="note">Bring: your phone, with 10 to 20 photographs from your first edit saved on it.</p></div></section>
+<section class="slide center" data-i="3" aria-label="Slide 3"><div class="meta"><span>01 · Speculative design</span><span>15 min</span></div><div class="inner"><h2>Most design solves problems.</h2>
+<p class="big">Speculative design asks: <em>what if?</em></p>
+<p>It does not predict the future. It builds a small piece of another world, so people can stand inside it and feel whether they want to live there.</p></div></section>
+<section class="slide " data-i="4" aria-label="Slide 4"><div class="meta"><span>01 · Speculative design</span><span>15 min</span></div><div class="inner"><h2>Four kinds of future</h2><div class="fig wide"><svg viewBox="0 0 640 250" role="img" aria-label="Cone of possible futures: probable inside plausible inside possible, with preferable shown as an overlapping area">
                         <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#5aad72" stop-opacity=".06"/><stop offset="1" stop-color="#5aad72" stop-opacity=".22"/></linearGradient></defs>
                         <path d="M60 125 L600 15 L600 235 Z" fill="url(#g1)" stroke="#3a7a52"/>
                         <path d="M60 125 L470 55 L470 195 Z" fill="none" stroke="#5aad72" stroke-dasharray="4 4"/>
@@ -717,12 +159,9 @@
                             <text x="500" y="218" fill="#5aad72">possible</text>
                             <text x="467" y="99" fill="#7dd99b">preferable</text>
                         </g>
-                    </svg>
-                    <figcaption>Futures as a cone. Most design stays near the probable. Speculative design reaches out into the possible and asks which part is preferable. Redrawn from Dunne and Raby's idea.</figcaption>
-                </figure>
-
-                <figure class="figure">
-                    <svg viewBox="0 0 640 230" role="img" aria-label="A phone camera looks at a printed photograph and shows an extra layer on its screen">
+                    </svg></div>
+<p class="cap">Most design stays near the probable. Speculative work reaches into the possible and asks what is preferable. After Dunne and Raby.</p></div></section>
+<section class="slide " data-i="5" aria-label="Slide 5"><div class="meta"><span>01 · Speculative design</span><span>15 min</span></div><div class="inner"><h2>Why a photograph?</h2><div class="fig wide"><svg viewBox="0 0 640 230" role="img" aria-label="A phone camera looks at a printed photograph and shows an extra layer on its screen">
                         <g stroke="#3a7a52" fill="none">
                             <rect x="40" y="40" width="190" height="130" fill="#0a0f0c"/>
                             <path d="M60 150 L100 95 L135 130 L165 80 L210 150 Z" fill="#3a7a52" fill-opacity=".35"/>
@@ -739,154 +178,71 @@
                         <text x="490" y="95" font-family="Space Mono, monospace" font-size="11" fill="#7dd99b">3  A SECOND LAYER</text>
                         <text x="490" y="113" font-family="Space Mono, monospace" font-size="11" fill="#7dd99b">APPEARS ON TOP</text>
                         <text x="490" y="140" font-family="Space Mono, monospace" font-size="10" fill="#e8efe9" fill-opacity=".5">words, image or video</text>
-                    </svg>
-                    <figcaption>How the work behaves. The print never changes. The layer only exists when a phone looks at it.</figcaption>
-                </figure>
-
-                <div class="sub-section">
-                    <div class="sub-title">See it in practice</div>
-                    <p>Open one or two of these before the activity. They are links, so look at them on your phone or laptop.</p>
-                    <div class="refs">
-                        <a href="https://binyoun.github.io/webar/" target="_blank" rel="noopener"><span class="r-name">Elemental WebAR gallery</span><span class="r-note">The kit you will use today. Open a work on your phone and point the camera at a print or a second screen.</span></a>
-                        <a href="https://www.dunneandraby.co.uk/" target="_blank" rel="noopener"><span class="r-name">Dunne and Raby</span><span class="r-note">The designers behind the "what if" approach. Their book is Speculative Everything (MIT Press, 2013). Look at the project pages for pictures.</span></a>
-                        <a href="https://superflux.in/index.php/work" target="_blank" rel="noopener"><span class="r-name">Superflux</span><span class="r-note">A studio that builds small pieces of possible futures. Look for "Uninvited Guests", a short film about a man and his smart home.</span></a>
-                        <a href="https://apps.apple.com/app/id1325881248" target="_blank" rel="noopener"><span class="r-name">4th Wall, by Nancy Baker Cahill</span><span class="r-note">A free AR public art app. Artworks appear in the real world through your phone. Good example of a layer that adds a story to a place.</span></a>
-                    </div>
-                </div>
-                <div class="sub-section">
-                    <div class="sub-title">Artists who use photography to ask "what if"</div>
-                    <p>These artists use the camera to invent, stage or reveal worlds that do not exist yet, or never did. Open one and look at the images.</p>
-                    <div class="refs">
-                        <a href="https://magazine.photoluxfestival.it/en/joan-fontcuberta-sputnik-the-strange-story-of-cosmonaut-ivan-istochnikov/" target="_blank" rel="noopener"><span class="r-name">Joan Fontcuberta · Sputnik (1997)</span><span class="r-note">An invented Soviet cosmonaut who vanished in space with his dog, told through convincing "documents". The cosmonaut's name is a Russian version of the artist's own, and he posed for the photographs. A test of how much we believe a photograph.</span></a>
-                        <a href="https://www.centrepompidou.fr/en/magazine/article/noemie-goudals-time-landscapes" target="_blank" rel="noopener"><span class="r-name">Noémie Goudal</span><span class="r-note">Builds illusionistic landscapes outdoors, then photographs and films them. Her imagined terrains mix real and invented places and ask how we picture deep time and the planet.</span></a>
-                        <a href="https://www.nhm.ac.uk/press-office/press-releases/the-lost-rhino-daisy-ginsberg.html" target="_blank" rel="noopener"><span class="r-name">Alexandra Daisy Ginsberg · The Substitute</span><span class="r-note">A life-size digital northern white rhino, an animal that is nearly extinct, brought to life on screen. A speculative design question: can a technological copy stand in for the real thing?</span></a>
-                        <a href="https://www.npr.org/2018/12/09/673403822/the-man-making-art-from-government-surveillance" target="_blank" rel="noopener"><span class="r-name">Trevor Paglen</span><span class="r-note">Makes images about the world machines see, from surveillance to facial recognition, and sent an art object into orbit. Look at how he makes the invisible visible.</span></a>
-                    </div>
-                    <div class="activity">
-                        <span class="activity-label">Quick look · 5 min</span>
-                        <div class="activity-title">What is their "what if"?</div>
-                        <div class="activity-body">
-                            <div class="activity-prompt">Pick one artist. Write one sentence: "This artist asks, what if ____?" Share it with a partner.</div>
-                            <span class="activity-badge">5 min · pairs</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="ws-quote">
-                    <p>"A speculative work does not say this is what will happen. It says: imagine this was true. How does it feel?"</p>
-                </div>
-            </div>
-        </section>
-
-        <section class="ws-section">
-            <div class="section-header">
-                <span class="section-num">02</span>
-                <h2 class="section-title">Choose Your Photograph</h2>
-                <span class="section-time">10 min</span>
-            </div>
-            <div class="section-body">
-                <p>Your printed photograph becomes the AR marker. When someone points a phone camera at it, a second layer appears on top. No app is installed, and the work lives on the open web.</p>
-
-                <div class="sub-section">
-                    <div class="sub-title">Will it track?</div>
-                <div class="fig-grid">
-                    <figure class="figure" style="margin:1rem 0">
-                        <svg viewBox="0 0 280 190" role="img" aria-label="Good target: busy, high contrast, asymmetric image with many feature points">
+                    </svg></div>
+<p class="cap">A photograph holds a moment that already happened. AR lets you place a second layer on that moment: a day that has not happened, a place that never existed, someone who is no longer there.</p></div></section>
+<section class="slide artist" data-i="6" aria-label="Slide 6"><div class="meta"><span>01 · Artists who ask "what if"</span><span>15 min</span></div><div class="inner"><span class="kicker">Sputnik, 1997</span>
+<h2>Joan Fontcuberta</h2>
+<p class="big2">An invented Soviet cosmonaut who vanished in space with his dog, told through convincing "documents". The name is a Russian version of the artist's own, and he posed for the photographs. How much do we believe a photograph?</p>
+<a class="lnk" href="https://magazine.photoluxfestival.it/en/joan-fontcuberta-sputnik-the-strange-story-of-cosmonaut-ivan-istochnikov/" target="_blank" rel="noopener">Read about Sputnik &rarr;</a></div></section>
+<section class="slide artist" data-i="7" aria-label="Slide 7"><div class="meta"><span>01 · Artists who ask "what if"</span><span>15 min</span></div><div class="inner"><span class="kicker">Staged landscapes</span>
+<h2>Noémie Goudal</h2>
+<p class="big2">She builds illusionistic landscapes outdoors, then photographs and films them. Her imagined terrains mix real and invented places, and ask how we picture deep time and the planet.</p>
+<a class="lnk" href="https://www.centrepompidou.fr/en/magazine/article/noemie-goudals-time-landscapes" target="_blank" rel="noopener">Centre Pompidou article &rarr;</a></div></section>
+<section class="slide artist" data-i="8" aria-label="Slide 8"><div class="meta"><span>01 · Artists who ask "what if"</span><span>15 min</span></div><div class="inner"><span class="kicker">The Substitute</span>
+<h2>Alexandra Daisy Ginsberg</h2>
+<p class="big2">A life-size digital northern white rhino, an animal that is nearly extinct, brought to life on screen. Can a technological copy stand in for the real thing?</p>
+<a class="lnk" href="https://www.nhm.ac.uk/press-office/press-releases/the-lost-rhino-daisy-ginsberg.html" target="_blank" rel="noopener">Natural History Museum &rarr;</a></div></section>
+<section class="slide artist" data-i="9" aria-label="Slide 9"><div class="meta"><span>01 · Artists who ask "what if"</span><span>15 min</span></div><div class="inner"><span class="kicker">Images machines see</span>
+<h2>Trevor Paglen</h2>
+<p class="big2">He makes pictures about the world machines see, from surveillance to facial recognition, and sent an art object into orbit. How does he make the invisible visible?</p>
+<a class="lnk" href="https://www.npr.org/2018/12/09/673403822/the-man-making-art-from-government-surveillance" target="_blank" rel="noopener">NPR feature &rarr;</a></div></section>
+<section class="slide act" data-i="10" aria-label="Slide 10"><div class="meta"><span>01 · Activity</span><span>15 min</span></div><div class="inner"><span class="kicker">Activity · 5 min · pairs</span>
+<h2>What is their "what if"?</h2>
+<p class="prompt">Pick one artist. Write one sentence:<br><b>"This artist asks, what if ____?"</b></p>
+<p>Share it with a partner.</p><div class="timer" data-sec="300"><button class="tbtn" type="button">Start timer</button><span class="tval">5:00</span></div></div></section>
+<section class="slide " data-i="11" aria-label="Slide 11"><div class="meta"><span>01 · Look later</span><span>15 min</span></div><div class="inner"><h2>Look at these later</h2>
+<div class="cards">
+<a href="https://dunneandraby.co.uk/" target="_blank" rel="noopener"><b>Dunne and Raby</b><span>The "what if" designers. Book: Speculative Everything (2013).</span></a>
+<a href="https://superflux.in/" target="_blank" rel="noopener"><b>Superflux</b><span>Small pieces of possible futures. Try "Uninvited Guests".</span></a>
+<a href="https://apps.apple.com/app/id1325881248" target="_blank" rel="noopener"><b>4th Wall</b><span>Nancy Baker Cahill's free AR public art app.</span></a>
+<a href="https://binyoun.github.io/webar/" target="_blank" rel="noopener"><b>Elemental WebAR</b><span>The kit we use today. Open a work on your phone.</span></a>
+</div></div></section>
+<section class="slide " data-i="12" aria-label="Slide 12"><div class="meta"><span>02 · Choose your photograph</span><span>10 min</span></div><div class="inner"><h2>Will your photo track?</h2>
+<div class="two"><div class="fig"><svg viewBox="0 0 280 190" role="img" aria-label="Good target: busy, high contrast, asymmetric image with many feature points">
                             <rect x="10" y="10" width="260" height="140" fill="#0a0f0c" stroke="#5aad72"/>
                             <path d="M20 140 L60 60 L85 100 L120 30 L150 110 L190 50 L215 120 L260 40 L260 140 Z" fill="#3a7a52" fill-opacity=".5" stroke="#7dd99b"/>
                             <g stroke="#e8efe9" stroke-opacity=".5"><path d="M30 120 L75 120 M95 90 L140 90 M160 130 L230 130 M200 80 L250 80 M40 75 L70 75"/></g>
                             <g fill="#7dd99b"><circle cx="60" cy="60" r="3"/><circle cx="120" cy="30" r="3"/><circle cx="190" cy="50" r="3"/><circle cx="260" cy="40" r="3"/><circle cx="85" cy="100" r="3"/><circle cx="150" cy="110" r="3"/><circle cx="215" cy="120" r="3"/><circle cx="30" cy="120" r="3"/><circle cx="140" cy="90" r="3"/><circle cx="230" cy="130" r="3"/><circle cx="75" cy="75" r="3"/><circle cx="250" cy="80" r="3"/></g>
                             <text x="10" y="176" font-family="Space Mono, monospace" font-size="11" fill="#7dd99b">GOOD: many points, spread out</text>
-                        </svg>
-                    </figure>
-                    <figure class="figure" style="margin:1rem 0">
-                        <svg viewBox="0 0 280 190" role="img" aria-label="Poor target: large flat sky with few feature points in one corner">
+                        </svg></div><div class="fig"><svg viewBox="0 0 280 190" role="img" aria-label="Poor target: large flat sky with few feature points in one corner">
                             <rect x="10" y="10" width="260" height="140" fill="#101a14" stroke="#3a7a52"/>
                             <rect x="10" y="10" width="260" height="100" fill="#16231b"/>
                             <path d="M10 150 L10 120 L60 112 L110 125 L170 118 L270 128 L270 150 Z" fill="#0d1410"/>
                             <g fill="#e6a456"><circle cx="30" cy="125" r="3"/><circle cx="48" cy="118" r="3"/><circle cx="62" cy="126" r="3"/></g>
                             <text x="10" y="176" font-family="Space Mono, monospace" font-size="11" fill="#e6a456">POOR: flat sky, few points</text>
-                        </svg>
-                    </figure>
-                </div>
-
-                    <p>The tracking engine (MindAR) recognises your photo by its visual features. Check your candidate against this list:</p>
-                    <ul class="checklist">
-                        <li><strong style="color: var(--green-bright);">Rich in detail and texture.</strong> Large flat areas such as sky or plain walls track poorly.</li>
-                        <li><strong style="color: var(--green-bright);">High contrast.</strong> A strong tonal range beats a soft one.</li>
-                        <li><strong style="color: var(--green-bright);">Asymmetric.</strong> Avoid images that look the same when rotated.</li>
-                        <li><strong style="color: var(--green-bright);">Matte when printed.</strong> Glossy paper reflects light and breaks tracking.</li>
-                    </ul>
-                    <p>A quick test: squint at your image. If you can still tell what it is and where things are, it will probably track.</p>
-                </div>
-
-                <div class="activity">
-                    <span class="activity-label">Activity 01</span>
-                    <div class="activity-title">Pick Three, Keep One</div>
-                    <div class="activity-body">
-                        <p>Open your first edit of 10 to 20 images.</p>
-                        <div class="activity-prompt">Pick three photographs that pass the squint test and that you still have something to say about. Keep the one you feel most curious about, not the one you think is best.</div>
-                        <p>Make sure the photograph is saved on your phone, so you can pick it in the AR maker.</p>
-                        <span class="activity-badge">10 min · individual</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="ws-section">
-            <div class="section-header">
-                <span class="section-num">03</span>
-                <h2 class="section-title">Speculate</h2>
-                <span class="section-time">20 min</span>
-            </div>
-            <div class="section-body">
-                <p>Now give your photograph a "what if". The layer that appears should come from an idea, not from an effect you happen to like.</p>
-
-                <div class="activity">
-                    <span class="activity-label">Activity 02</span>
-                    <div class="activity-title">Finish the Sentence</div>
-                    <div class="activity-body">
-                        <p>Write three different endings to this sentence, using your chosen photograph:</p>
-                        <div class="activity-prompt">In a world where ______, this photograph ______.</div>
-                        <p>Some doors to try:</p>
-                        <ul class="checklist">
-                            <li><strong style="color: var(--green-bright);">Time.</strong> This place in 50 years. This morning, an hour later.</li>
-                            <li><strong style="color: var(--green-bright);">Absence and presence.</strong> Who is missing from the frame, and what if they appeared?</li>
-                            <li><strong style="color: var(--green-bright);">Another being.</strong> What does a tree, a river, a street or an animal see here?</li>
-                            <li><strong style="color: var(--green-bright);">A different rule.</strong> What if water ran uphill, or a city kept every sound it ever heard?</li>
-                        </ul>
-                        <span class="activity-badge">10 min · individual</span>
-                    </div>
-                </div>
-
-                <div class="activity">
-                    <span class="activity-label">Activity 03</span>
-                    <div class="activity-title">Choose the Layer</div>
-                    <div class="activity-body">
-                        <p>Pick your strongest sentence, then choose the form of the second layer:</p>
-                        <ul class="checklist">
-                            <li><strong style="color: var(--green-bright);">Words.</strong> Your sentence appears over the photograph. The quickest option.</li>
-                            <li><strong style="color: var(--green-bright);">Image.</strong> A second photograph resting on the first: before and after, day and night, presence and absence.</li>
-                            <li><strong style="color: var(--green-bright);">Video.</strong> A short clip under 15 seconds. It plays without sound when your photo is found.</li>
-                        </ul>
-                        <div class="activity-prompt">Tell your partner: "In a world where ___, my photograph ___, so the layer is ___ (words, an image or a video)." Ask them whether they believe it.</div>
-                        <span class="activity-badge">10 min · pairs</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="ws-section">
-            <div class="section-header">
-                <span class="section-num">04</span>
-                <h2 class="section-title">Make It AR</h2>
-                <span class="section-time">30 min</span>
-            </div>
-            <div class="section-body">
-                <p>You will build your AR work <strong style="color: var(--green-bright);">on your phone</strong>. Nothing is uploaded and you do not need an account. Your photograph and your layer stay on your phone.</p>
-
-                <figure class="figure">
-                    <svg viewBox="0 0 640 120" role="img" aria-label="Three steps: choose photo, add layer, make it and point your camera">
+                        </svg></div></div>
+<ul class="tick"><li><b>Detail and texture.</b> Flat sky and plain walls fail.</li><li><b>High contrast.</b></li><li><b>Not symmetrical.</b></li></ul>
+<p class="cap">Squint test: if you can still tell what it is and where things are, it will probably track.</p></div></section>
+<section class="slide act" data-i="13" aria-label="Slide 13"><div class="meta"><span>02 · Activity 01</span><span>10 min</span></div><div class="inner"><span class="kicker">Activity 01 · 10 min · individual</span>
+<h2>Pick three, keep one</h2>
+<p class="prompt">Open your first edit of 10 to 20 images. Pick <b>three</b> photographs that pass the squint test and that you still have something to say about.<br>Keep the one you feel most <b>curious</b> about, not the one you think is best.</p>
+<p>Make sure it is saved on your phone.</p><div class="timer" data-sec="600"><button class="tbtn" type="button">Start timer</button><span class="tval">10:00</span></div></div></section>
+<section class="slide act" data-i="14" aria-label="Slide 14"><div class="meta"><span>03 · Speculate</span><span>20 min</span></div><div class="inner"><span class="kicker">Activity 02 · 10 min · individual</span>
+<h2>Finish the sentence</h2>
+<p class="prompt"><b>In a world where ______, this photograph ______.</b></p>
+<p>Write three different endings. Try these doors:</p>
+<div class="doors"><div><b>Time</b>This place in 50 years. This morning, an hour later.</div><div><b>Absence</b>Who is missing from the frame? What if they appeared?</div><div><b>Another being</b>What does a tree, a river or a street see here?</div><div><b>Different rule</b>What if water ran uphill?</div></div><div class="timer" data-sec="600"><button class="tbtn" type="button">Start timer</button><span class="tval">10:00</span></div></div></section>
+<section class="slide act" data-i="15" aria-label="Slide 15"><div class="meta"><span>03 · Speculate</span><span>20 min</span></div><div class="inner"><span class="kicker">Activity 03 · 10 min · pairs</span>
+<h2>Choose the layer</h2>
+<div class="cards three"><div><b>Words</b><span>Your sentence appears over the photograph. Quickest.</span></div><div><b>Image</b><span>A second version: before and after, day and night, presence and absence.</span></div><div><b>Video</b><span>A clip under 15 seconds. Plays without sound.</span></div></div>
+<p class="prompt">Tell your partner: <b>"In a world where ___, my photograph ___, so the layer is ___."</b><br>Ask them: do you believe it?</p><div class="timer" data-sec="600"><button class="tbtn" type="button">Start timer</button><span class="tval">10:00</span></div></div></section>
+<section class="slide " data-i="16" aria-label="Slide 16"><div class="meta"><span>04 · Make it AR</span><span>30 min</span></div><div class="inner"><h2>Make it AR on your phone</h2>
+<div class="qrwrap"><div class="qrbox"><svg class="qr" role="img" aria-label="QR code"   version="1.1" viewBox="0 0 33 33" xmlns="http://www.w3.org/2000/svg"><path d="M2,2H3V3H2zM3,2H4V3H3zM4,2H5V3H4zM5,2H6V3H5zM6,2H7V3H6zM7,2H8V3H7zM8,2H9V3H8zM11,2H12V3H11zM12,2H13V3H12zM15,2H16V3H15zM20,2H21V3H20zM22,2H23V3H22zM24,2H25V3H24zM25,2H26V3H25zM26,2H27V3H26zM27,2H28V3H27zM28,2H29V3H28zM29,2H30V3H29zM30,2H31V3H30zM2,3H3V4H2zM8,3H9V4H8zM10,3H11V4H10zM13,3H14V4H13zM14,3H15V4H14zM15,3H16V4H15zM18,3H19V4H18zM19,3H20V4H19zM24,3H25V4H24zM30,3H31V4H30zM2,4H3V5H2zM4,4H5V5H4zM5,4H6V5H5zM6,4H7V5H6zM8,4H9V5H8zM10,4H11V5H10zM11,4H12V5H11zM13,4H14V5H13zM17,4H18V5H17zM18,4H19V5H18zM20,4H21V5H20zM21,4H22V5H21zM24,4H25V5H24zM26,4H27V5H26zM27,4H28V5H27zM28,4H29V5H28zM30,4H31V5H30zM2,5H3V6H2zM4,5H5V6H4zM5,5H6V6H5zM6,5H7V6H6zM8,5H9V6H8zM10,5H11V6H10zM11,5H12V6H11zM12,5H13V6H12zM13,5H14V6H13zM14,5H15V6H14zM15,5H16V6H15zM16,5H17V6H16zM18,5H19V6H18zM19,5H20V6H19zM22,5H23V6H22zM24,5H25V6H24zM26,5H27V6H26zM27,5H28V6H27zM28,5H29V6H28zM30,5H31V6H30zM2,6H3V7H2zM4,6H5V7H4zM5,6H6V7H5zM6,6H7V7H6zM8,6H9V7H8zM11,6H12V7H11zM14,6H15V7H14zM15,6H16V7H15zM18,6H19V7H18zM19,6H20V7H19zM20,6H21V7H20zM21,6H22V7H21zM22,6H23V7H22zM24,6H25V7H24zM26,6H27V7H26zM27,6H28V7H27zM28,6H29V7H28zM30,6H31V7H30zM2,7H3V8H2zM8,7H9V8H8zM11,7H12V8H11zM12,7H13V8H12zM13,7H14V8H13zM15,7H16V8H15zM16,7H17V8H16zM18,7H19V8H18zM20,7H21V8H20zM22,7H23V8H22zM24,7H25V8H24zM30,7H31V8H30zM2,8H3V9H2zM3,8H4V9H3zM4,8H5V9H4zM5,8H6V9H5zM6,8H7V9H6zM7,8H8V9H7zM8,8H9V9H8zM10,8H11V9H10zM12,8H13V9H12zM14,8H15V9H14zM16,8H17V9H16zM18,8H19V9H18zM20,8H21V9H20zM22,8H23V9H22zM24,8H25V9H24zM25,8H26V9H25zM26,8H27V9H26zM27,8H28V9H27zM28,8H29V9H28zM29,8H30V9H29zM30,8H31V9H30zM10,9H11V10H10zM12,9H13V10H12zM13,9H14V10H13zM14,9H15V10H14zM17,9H18V10H17zM22,9H23V10H22zM2,10H3V11H2zM8,10H9V11H8zM10,10H11V11H10zM11,10H12V11H11zM15,10H16V11H15zM16,10H17V11H16zM19,10H20V11H19zM22,10H23V11H22zM23,10H24V11H23zM24,10H25V11H24zM27,10H28V11H27zM28,10H29V11H28zM29,10H30V11H29zM2,11H3V12H2zM4,11H5V12H4zM5,11H6V12H5zM6,11H7V12H6zM13,11H14V12H13zM14,11H15V12H14zM15,11H16V12H15zM16,11H17V12H16zM17,11H18V12H17zM19,11H20V12H19zM20,11H21V12H20zM21,11H22V12H21zM25,11H26V12H25zM26,11H27V12H26zM28,11H29V12H28zM29,11H30V12H29zM5,12H6V13H5zM6,12H7V13H6zM8,12H9V13H8zM11,12H12V13H11zM13,12H14V13H13zM14,12H15V13H14zM17,12H18V13H17zM18,12H19V13H18zM19,12H20V13H19zM24,12H25V13H24zM25,12H26V13H25zM26,12H27V13H26zM4,13H5V14H4zM5,13H6V14H5zM6,13H7V14H6zM7,13H8V14H7zM11,13H12V14H11zM13,13H14V14H13zM14,13H15V14H14zM23,13H24V14H23zM24,13H25V14H24zM27,13H28V14H27zM3,14H4V15H3zM4,14H5V15H4zM5,14H6V15H5zM7,14H8V15H7zM8,14H9V15H8zM17,14H18V15H17zM18,14H19V15H18zM20,14H21V15H20zM22,14H23V15H22zM24,14H25V15H24zM30,14H31V15H30zM2,15H3V16H2zM4,15H5V16H4zM7,15H8V16H7zM9,15H10V16H9zM10,15H11V16H10zM13,15H14V16H13zM16,15H17V16H16zM17,15H18V16H17zM18,15H19V16H18zM19,15H20V16H19zM20,15H21V16H20zM21,15H22V16H21zM22,15H23V16H22zM23,15H24V16H23zM24,15H25V16H24zM25,15H26V16H25zM26,15H27V16H26zM29,15H30V16H29zM30,15H31V16H30zM3,16H4V17H3zM5,16H6V17H5zM7,16H8V17H7zM8,16H9V17H8zM9,16H10V17H9zM11,16H12V17H11zM13,16H14V17H13zM16,16H17V17H16zM17,16H18V17H17zM18,16H19V17H18zM19,16H20V17H19zM27,16H28V17H27zM28,16H29V17H28zM2,17H3V18H2zM5,17H6V18H5zM9,17H10V18H9zM11,17H12V18H11zM13,17H14V18H13zM16,17H17V18H16zM23,17H24V18H23zM24,17H25V18H24zM25,17H26V18H25zM28,17H29V18H28zM30,17H31V18H30zM4,18H5V19H4zM6,18H7V19H6zM7,18H8V19H7zM8,18H9V19H8zM10,18H11V19H10zM13,18H14V19H13zM15,18H16V19H15zM16,18H17V19H16zM19,18H20V19H19zM22,18H23V19H22zM27,18H28V19H27zM28,18H29V19H28zM2,19H3V20H2zM3,19H4V20H3zM5,19H6V20H5zM7,19H8V20H7zM10,19H11V20H10zM12,19H13V20H12zM14,19H15V20H14zM15,19H16V20H15zM17,19H18V20H17zM18,19H19V20H18zM21,19H22V20H21zM22,19H23V20H22zM24,19H25V20H24zM25,19H26V20H25zM26,19H27V20H26zM28,19H29V20H28zM29,19H30V20H29zM30,19H31V20H30zM2,20H3V21H2zM3,20H4V21H3zM8,20H9V21H8zM9,20H10V21H9zM12,20H13V21H12zM15,20H16V21H15zM17,20H18V21H17zM21,20H22V21H21zM26,20H27V21H26zM27,20H28V21H27zM30,20H31V21H30zM2,21H3V22H2zM4,21H5V22H4zM5,21H6V22H5zM6,21H7V22H6zM9,21H10V22H9zM10,21H11V22H10zM11,21H12V22H11zM12,21H13V22H12zM13,21H14V22H13zM16,21H17V22H16zM17,21H18V22H17zM18,21H19V22H18zM24,21H25V22H24zM2,22H3V23H2zM6,22H7V23H6zM8,22H9V23H8zM9,22H10V23H9zM11,22H12V23H11zM12,22H13V23H12zM13,22H14V23H13zM15,22H16V23H15zM16,22H17V23H16zM19,22H20V23H19zM21,22H22V23H21zM22,22H23V23H22zM23,22H24V23H23zM24,22H25V23H24zM25,22H26V23H25zM26,22H27V23H26zM28,22H29V23H28zM29,22H30V23H29zM30,22H31V23H30zM10,23H11V24H10zM12,23H13V24H12zM15,23H16V24H15zM16,23H17V24H16zM17,23H18V24H17zM18,23H19V24H18zM20,23H21V24H20zM22,23H23V24H22zM26,23H27V24H26zM27,23H28V24H27zM2,24H3V25H2zM3,24H4V25H3zM4,24H5V25H4zM5,24H6V25H5zM6,24H7V25H6zM7,24H8V25H7zM8,24H9V25H8zM12,24H13V25H12zM14,24H15V25H14zM16,24H17V25H16zM17,24H18V25H17zM21,24H22V25H21zM22,24H23V25H22zM24,24H25V25H24zM26,24H27V25H26zM27,24H28V25H27zM28,24H29V25H28zM2,25H3V26H2zM8,25H9V26H8zM13,25H14V26H13zM17,25H18V26H17zM21,25H22V26H21zM22,25H23V26H22zM26,25H27V26H26zM30,25H31V26H30zM2,26H3V27H2zM4,26H5V27H4zM5,26H6V27H5zM6,26H7V27H6zM8,26H9V27H8zM11,26H12V27H11zM12,26H13V27H12zM13,26H14V27H13zM14,26H15V27H14zM15,26H16V27H15zM16,26H17V27H16zM17,26H18V27H17zM21,26H22V27H21zM22,26H23V27H22zM23,26H24V27H23zM24,26H25V27H24zM25,26H26V27H25zM26,26H27V27H26zM27,26H28V27H27zM29,26H30V27H29zM2,27H3V28H2zM4,27H5V28H4zM5,27H6V28H5zM6,27H7V28H6zM8,27H9V28H8zM12,27H13V28H12zM14,27H15V28H14zM17,27H18V28H17zM18,27H19V28H18zM20,27H21V28H20zM21,27H22V28H21zM22,27H23V28H22zM27,27H28V28H27zM28,27H29V28H28zM30,27H31V28H30zM2,28H3V29H2zM4,28H5V29H4zM5,28H6V29H5zM6,28H7V29H6zM8,28H9V29H8zM11,28H12V29H11zM12,28H13V29H12zM13,28H14V29H13zM15,28H16V29H15zM16,28H17V29H16zM17,28H18V29H17zM18,28H19V29H18zM19,28H20V29H19zM20,28H21V29H20zM21,28H22V29H21zM23,28H24V29H23zM24,28H25V29H24zM25,28H26V29H25zM26,28H27V29H26zM27,28H28V29H27zM28,28H29V29H28zM29,28H30V29H29zM2,29H3V30H2zM8,29H9V30H8zM11,29H12V30H11zM12,29H13V30H12zM13,29H14V30H13zM16,29H17V30H16zM18,29H19V30H18zM20,29H21V30H20zM23,29H24V30H23zM27,29H28V30H27zM28,29H29V30H28zM30,29H31V30H30zM2,30H3V31H2zM3,30H4V31H3zM4,30H5V31H4zM5,30H6V31H5zM6,30H7V31H6zM7,30H8V31H7zM8,30H9V31H8zM10,30H11V31H10zM11,30H12V31H11zM12,30H13V31H12zM13,30H14V31H13zM17,30H18V31H17zM19,30H20V31H19zM21,30H22V31H21zM23,30H24V31H23zM24,30H25V31H24zM26,30H27V31H26zM28,30H29V31H28z" id="qr-path" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg></div><div>
+<p class="big2">Scan with your phone camera, or open:</p>
+<a class="lnk big" href="https://binyoun.github.io/webar/maker.html" target="_blank" rel="noopener">binyoun.github.io/webar/maker.html</a>
+<p>iPhone: use Safari. Android: use Chrome.<br>Nothing is uploaded. No account.</p></div></div>
+<p class="cap">Photos on your laptop? Send them to your phone first: AirDrop, Zalo, Messenger or email.</p></div></section>
+<section class="slide " data-i="17" aria-label="Slide 17"><div class="meta"><span>04 · Make it AR</span><span>30 min</span></div><div class="inner"><h2>Three steps</h2><div class="fig wide"><svg viewBox="0 0 640 120" role="img" aria-label="Three steps: choose photo, add layer, make it and point your camera">
                         <g font-family="Space Mono, monospace" font-size="11" text-anchor="middle" fill="#e8efe9">
                             <g stroke="#5aad72" fill="#0a0f0c"><rect x="10" y="25" width="190" height="56" rx="3"/><rect x="225" y="25" width="190" height="56" rx="3"/><rect x="440" y="25" width="190" height="56" rx="3"/></g>
                             <text x="105" y="50" fill="#7dd99b">STEP 1</text><text x="105" y="68">choose your photo</text>
@@ -894,55 +250,16 @@
                             <text x="535" y="50" fill="#7dd99b">STEP 3</text><text x="535" y="68">make it, point, look</text>
                             <g stroke="#7dd99b" stroke-width="1.5"><path d="M200 53 L225 53"/><path d="M415 53 L440 53"/></g>
                         </g>
-                    </svg>
-                    <figcaption>The whole job. Each step is one tap and one choice.</figcaption>
-                </figure>
-
-                <div class="activity">
-                    <span class="activity-label">Start here</span>
-                    <div class="activity-title">Open the AR maker on your phone</div>
-                    <div class="activity-body">
-                        <p>Open this link in your phone's browser (Safari on iPhone, Chrome on Android):</p>
-                        <div class="activity-prompt"><a class="email-link" href="https://binyoun.github.io/webar/maker.html" target="_blank" rel="noopener">binyoun.github.io/webar/maker.html</a></div>
-                        <p>Your photographs need to be on your phone. If they are on your laptop, send them to yourself by AirDrop, Zalo, Messenger or email first.</p>
-                        <span class="activity-badge">2 min · individual</span>
-                    </div>
-                </div>
-
-                <div class="sub-section">
-                    <div class="sub-title">Step 1 · Choose your photograph</div>
-                    <ul class="checklist">
-                        <li>Tap <strong style="color: var(--green-bright);">Tap to choose a photo</strong> and pick the photograph you chose in Activity 01.</li>
-                        <li>You should see a small preview of it.</li>
-                    </ul>
-                    <div class="check"><b>Checkpoint</b>Your photo shows under the first box and the button says "Photo chosen".</div>
-                </div>
-
-                <div class="sub-section">
-                    <div class="sub-title">Step 2 · Add your "what if" layer</div>
-                    <p>Choose one of three tabs. Start with <strong style="color: var(--green-bright);">Words</strong> if you are unsure, it is the quickest.</p>
-                    <table class="trouble">
-                        <tr><th>Tab</th><th>What to do</th></tr>
-                        <tr><td>Words</td><td>Type your sentence from Activity 02, or tap one of the starter sentences and change it. Your words appear on top of your photograph.</td></tr>
-                        <tr><td>Image</td><td>Choose a second image from your phone: your photo edited another way, another time of day, something added or removed.</td></tr>
-                        <tr><td>Video</td><td>Choose a short clip from your camera roll, under 15 seconds. It plays without sound when your photo is found.</td></tr>
-                    </table>
-                    <div class="check"><b>Checkpoint</b>The big pink "Make it" button turns on.</div>
-                </div>
-
-                <div class="sub-section">
-                    <div class="sub-title">Step 3 · Make it and look</div>
-                    <ul class="checklist">
-                        <li>Tap <strong style="color: var(--green-bright);">Make it</strong> and wait while the bar fills. It takes up to a minute.</li>
-                        <li>Tap <strong style="color: var(--green-bright);">Start AR</strong> and allow the camera when your phone asks.</li>
-                        <li>Point the camera at your photograph. Show it on your laptop screen, on a partner's phone, or print it. Step back until the whole photo fits on your screen and hold still for a second.</li>
-                    </ul>
-                    <div class="check"><b>Checkpoint</b>The top right says "Found it" and your layer appears on top of the photograph.</div>
-                    <p>No printed copy? Tap <strong style="color: var(--green-bright);">Show my photo full screen</strong> on the ready screen. A partner can point their phone at yours.</p>
-                </div>
-
-                <figure class="figure">
-                    <svg viewBox="0 0 640 170" role="img" aria-label="Hold the phone back so the whole photograph is in view">
+                    </svg></div>
+<ol class="steps"><li><b>Choose your photo.</b> Tap the first box.</li><li><b>Add your "what if".</b> Words, Image or Video tab.</li><li><b>Make it, Start AR, point the camera.</b></li></ol></div></section>
+<section class="slide " data-i="18" aria-label="Slide 18"><div class="meta"><span>04 · Make it AR</span><span>30 min</span></div><div class="inner"><h2>Step 1 and 2</h2>
+<div class="two top">
+<div><span class="kicker">Step 1 · Choose your photo</span><p>Tap <b>Tap to choose a photo</b> and pick the photograph from Activity 01.</p><p class="ck">Checkpoint: you see a preview.</p></div>
+<div><span class="kicker">Step 2 · Add your layer</span><p><b>Words:</b> type your sentence, or tap a starter.<br><b>Image:</b> choose a second image.<br><b>Video:</b> choose a clip under 15 s.</p><p class="ck">Checkpoint: the pink "Make it" button turns on.</p></div>
+</div></div></section>
+<section class="slide " data-i="19" aria-label="Slide 19"><div class="meta"><span>04 · Make it AR</span><span>30 min</span></div><div class="inner"><h2>Step 3 · Make it, then look</h2>
+<ol class="steps"><li>Tap <b>Make it</b>. Wait while the bar fills (up to a minute).</li><li>Tap <b>Start AR</b>. Allow the camera.</li><li>Point at your photo on a laptop screen, a partner's phone, or a print.</li></ol>
+<div class="fig wide small"><svg viewBox="0 0 640 170" role="img" aria-label="Hold the phone back so the whole photograph is in view">
                         <g stroke="#5aad72" fill="#0a0f0c">
                             <rect x="40" y="20" width="200" height="130"/><rect x="330" y="20" width="200" height="130"/>
                             <rect x="60" y="45" width="160" height="80" stroke="#e6a456" stroke-dasharray="4 3" fill="none"/>
@@ -952,101 +269,46 @@
                             <text x="140" y="165" text-anchor="middle" fill="#e6a456">TOO CLOSE: photo is cut off</text>
                             <text x="430" y="165" text-anchor="middle" fill="#7dd99b">GOOD: whole photo in view</text>
                         </g>
-                    </svg>
-                    <figcaption>The phone needs to see the whole photograph. Step back until all four edges are on screen.</figcaption>
-                </figure>
-
-                <div class="sub-section">
-                    <div class="sub-title">If something goes wrong</div>
-                    <table class="trouble">
-                        <tr><th>What you see</th><th>Try this</th></tr>
-                        <tr><td>Camera does not start</td><td>Allow the camera when asked. On iPhone use Safari, on Android use Chrome. Tap Back, then Start AR again.</td></tr>
-                        <tr><td>It stays on "Looking for your photo"</td><td>Show the whole photograph in good light on a bright screen. Move a little closer or further. If it still fails after 12 seconds, tap "Not working?" and choose a photo with more detail.</td></tr>
-                        <tr><td>It finds the photo, then flickers</td><td>The photo has too few details, such as flat sky or plain walls. Choose a more detailed photograph.</td></tr>
-                        <tr><td>The video does not play</td><td>Pick a shorter clip, or record a fresh one on your phone. Some video formats are not supported on every phone.</td></tr>
-                        <tr><td>Something else</td><td>Tap "Change something" at the top of the ready screen, or reload the page and start again. It only takes a minute.</td></tr>
-                    </table>
-                </div>
-
-                <div class="activity">
-                    <span class="activity-label">Activity 04</span>
-                    <div class="activity-title">Build the Smallest Version</div>
-                    <div class="activity-body">
-                        <div class="activity-prompt">Aim for a first version that works, even if it is rough. Words on a photograph that tracks are better than a video that does not. Then try a second version with an image or video layer.</div>
-                        <span class="activity-badge">30 min · individual, with help</span>
-                    </div>
-                </div>
-
-                <div class="sub-section" style="margin-top: 2rem;">
-                    <div class="sub-title">Later: share it in the gallery (optional)</div>
-                    <p>Your work lives on your phone for now. To add it to the Elemental WebAR gallery so anyone can open it, tap <strong style="color: var(--green-bright);">Save the tracking file</strong> on the ready screen and ask your lecturer. This is not needed for today.</p>
-                </div>
-
-                <div class="sub-section" style="margin-top: 2rem;">
-                    <div class="sub-title">Want to go further?</div>
-                    <p>The WebAR kit has six small experiments, each one technique you can attach to your work later:</p>
-                    <ul class="checklist">
-                        <li><a class="email-link" href="https://binyoun.github.io/webar/experiments/01-nfc-writer.html" target="_blank" rel="noopener">NFC</a>: a photograph you tap</li>
-                        <li><a class="email-link" href="https://binyoun.github.io/webar/experiments/02-gps-fence.html" target="_blank" rel="noopener">GPS</a>: a work that only opens near the place it was made</li>
-                        <li><a class="email-link" href="https://binyoun.github.io/webar/experiments/03-compass.html" target="_blank" rel="noopener">Compass</a>: the body as a dial</li>
-                        <li><a class="email-link" href="https://binyoun.github.io/webar/experiments/04-sonify.html" target="_blank" rel="noopener">Sonify</a>: text as a music box strip</li>
-                        <li><a class="email-link" href="https://binyoun.github.io/webar/experiments/05-lenses.html" target="_blank" rel="noopener">Lenses</a>: one image, many machines</li>
-                        <li><a class="email-link" href="https://binyoun.github.io/webar/experiments/06-lookup.html" target="_blank" rel="noopener">Lookup</a>: a date becomes a colour</li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-
-        <section class="ws-section">
-            <div class="section-header">
-                <span class="section-num">05</span>
-                <h2 class="section-title">Try Each Other's Worlds</h2>
-                <span class="section-time">10 min</span>
-            </div>
-            <div class="section-body">
-                <div class="activity">
-                    <span class="activity-label">Activity 05</span>
-                    <div class="activity-title">Point and Say</div>
-                    <div class="activity-body">
-                        <p>Swap with a partner. Point your phone at their photograph and let the layer appear.</p>
-                        <div class="activity-prompt">Say what you saw, in one sentence, before they tell you their idea. Then compare. Did the layer carry the "what if", or did they have to explain it?</div>
-                        <p>Notice how you hold your phone, how close you stand, and what surprises you. That kind of observation is useful for your documentation later.</p>
-                        <span class="activity-badge">10 min · pairs</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="ws-section">
-            <div class="section-header">
-                <span class="section-num">06</span>
-                <h2 class="section-title">Before You Go</h2>
-                <span class="section-time">5 min</span>
-            </div>
-            <div class="section-body">
-                <p>Your next steps:</p>
-                <ul class="checklist">
-                    <li>Finish or improve your AR work, if it is not working yet</li>
-                    <li>Study <strong style="color: var(--green-bright);">3 photographers and 3 photo books</strong> that relate to your topic</li>
-                    <li>Bring a <strong style="color: var(--green-bright);">first edit of 10 to 20 images</strong> for your project</li>
-                </ul>
-
-                <div class="ws-quote" style="margin-top: 2rem;">
-                    <p>"The photograph is where the work starts, not where it ends. What else could it hold?"</p>
-                </div>
-            </div>
-        </section>
-
-    </div>
-
-    <footer style="position: relative; z-index: 1; border-top: 1px solid var(--green);">
-        <div class="ws-footer">
-            <a href="../workshops/" class="footer-back">&#x2190; All Workshops</a>
-            <span class="footer-sig">rễ-root · Creative Photography · RMIT Vietnam</span>
-        </div>
-    </footer>
-
-    <script>
+                    </svg></div>
+<p class="ck">Checkpoint: top right says "Found it" and your layer appears.</p></div></section>
+<section class="slide " data-i="20" aria-label="Slide 20"><div class="meta"><span>04 · Make it AR</span><span>30 min</span></div><div class="inner"><h2>If something goes wrong</h2>
+<table class="tbl">
+<tr><td>Camera does not start</td><td>Allow the camera. iPhone: Safari. Android: Chrome. Tap Back, then Start AR.</td></tr>
+<tr><td>Stays on "Looking for your photo"</td><td>Show the whole photo, bright screen, move closer or further. After 12 s tap "Not working?"</td></tr>
+<tr><td>Finds it, then flickers</td><td>Too few details. Pick a photo with more texture.</td></tr>
+<tr><td>Video does not play</td><td>Use a shorter clip, or record a fresh one on your phone.</td></tr>
+<tr><td>Something else</td><td>Tap "Change something", or reload and start again. It takes a minute.</td></tr>
+</table></div></section>
+<section class="slide act" data-i="21" aria-label="Slide 21"><div class="meta"><span>04 · Activity 04</span><span>30 min</span></div><div class="inner"><span class="kicker">Activity 04 · 30 min · individual, with help</span>
+<h2>Build the smallest version</h2>
+<p class="prompt">Aim for a first version that works, even if it is rough.<br>Words on a photo that tracks beat a video that does not.</p>
+<p>Then try a second version with an image or a video layer.</p><div class="timer" data-sec="1800"><button class="tbtn" type="button">Start timer</button><span class="tval">30:00</span></div></div></section>
+<section class="slide act" data-i="22" aria-label="Slide 22"><div class="meta"><span>05 · Try each other's worlds</span><span>10 min</span></div><div class="inner"><span class="kicker">Activity 05 · 10 min · pairs</span>
+<h2>Point and say</h2>
+<p class="prompt">Swap with a partner. Point your phone at their photograph and let the layer appear.<br>Say what you saw, <b>in one sentence</b>, before they tell you their idea.</p>
+<p>Then compare. Did the layer carry the "what if", or did they have to explain it?</p><div class="timer" data-sec="600"><button class="tbtn" type="button">Start timer</button><span class="tval">10:00</span></div></div></section>
+<section class="slide " data-i="23" aria-label="Slide 23"><div class="meta"><span>06 · Before you go</span><span>5 min</span></div><div class="inner"><h2>Before you go</h2>
+<ul class="tick"><li>Finish or improve your AR work</li><li>Study <b>3 photographers</b> and <b>3 photo books</b> that relate to your topic</li><li>Bring a <b>first edit of 10 to 20 images</b> for your project</li></ul>
+<p class="quote">The photograph is where the work starts, not where it ends. What else could it hold?</p></div></section>
+<section class="slide " data-i="24" aria-label="Slide 24"><div class="meta"><span>Later</span><span></span></div><div class="inner"><h2>Want to go further?</h2>
+<div class="cards three">
+<a href="https://binyoun.github.io/webar/experiments/01-nfc-writer.html" target="_blank" rel="noopener"><b>NFC</b><span>A photograph you tap</span></a>
+<a href="https://binyoun.github.io/webar/experiments/02-gps-fence.html" target="_blank" rel="noopener"><b>GPS</b><span>Opens only near the place it was made</span></a>
+<a href="https://binyoun.github.io/webar/experiments/03-compass.html" target="_blank" rel="noopener"><b>Compass</b><span>The body as a dial</span></a>
+<a href="https://binyoun.github.io/webar/experiments/04-sonify.html" target="_blank" rel="noopener"><b>Sonify</b><span>Text as a music box strip</span></a>
+<a href="https://binyoun.github.io/webar/experiments/05-lenses.html" target="_blank" rel="noopener"><b>Lenses</b><span>One image, many machines</span></a>
+<a href="https://binyoun.github.io/webar/experiments/06-lookup.html" target="_blank" rel="noopener"><b>Lookup</b><span>A date becomes a colour</span></a>
+</div>
+<p class="cap">Want your work in the shared gallery? On the maker's ready screen, tap "Save the tracking file" and ask your lecturer. Not needed today.</p></div></section>
+</main>
+<footer class="bar bot">
+<button id="prev" aria-label="Previous slide" type="button">&larr;</button>
+<span id="count">1 / 24</span>
+<button id="next" aria-label="Next slide" type="button">&rarr;</button>
+<button id="fs" aria-label="Full screen" type="button" title="Full screen (F)">Full screen</button>
+</footer>
+<div id="prog"><i></i></div>
+<script>
     (function() {
         const canvas = document.getElementById('pixelCanvas');
         const ctx = canvas.getContext('2d');
@@ -1102,7 +364,7 @@
         function draw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             time += 0.012;
-            const scrollPct = Math.min(1, window.scrollY / Math.max(1, document.body.scrollHeight - window.innerHeight));
+            const scrollPct = window.__deckProgress || 0;
 
             for (let r = 0; r < rows; r++) {
                 for (let c = 0; c < cols; c++) {
@@ -1132,6 +394,56 @@
         draw();
     })();
     </script>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var n = slides.length, cur = 0, timers = {};
+  var prog = document.querySelector("#prog i"), count = document.getElementById("count");
+  function clamp(i) { return Math.max(0, Math.min(n - 1, i)); }
+  function show(i, back) {
+    i = clamp(i);
+    slides.forEach(function (s, k) { s.classList.toggle("on", k === i); s.classList.toggle("back", !!back && k === i); });
+    slides[i].scrollTop = 0; cur = i;
+    count.textContent = (i + 1) + " / " + n;
+    prog.style.width = ((i + 1) / n * 100) + "%";
+    window.__deckProgress = i / Math.max(1, n - 1);
+    try { history.replaceState(null, "", "#" + (i + 1)); } catch (e) {}
+  }
+  function go(d) { var t = clamp(cur + d); if (t !== cur) show(t, d < 0); }
+  document.getElementById("next").addEventListener("click", function () { go(1); });
+  document.getElementById("prev").addEventListener("click", function () { go(-1); });
+  document.addEventListener("keydown", function (e) {
+    if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+    var k = e.key;
+    if (k === "ArrowRight" || k === "PageDown" || k === " " || k === "Enter") { e.preventDefault(); go(1); }
+    else if (k === "ArrowLeft" || k === "PageUp" || k === "Backspace") { e.preventDefault(); go(-1); }
+    else if (k === "Home") show(0); else if (k === "End") show(n - 1);
+    else if (k === "f" || k === "F") fs();
+  });
+  var x0 = null, y0 = null;
+  document.getElementById("deck").addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  document.getElementById("deck").addEventListener("touchend", function (e) {
+    if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  function fs() { var d = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (d.requestFullscreen) d.requestFullscreen(); }
+  document.getElementById("fs").addEventListener("click", fs);
+  if (!document.documentElement.requestFullscreen) document.getElementById("fs").style.display = "none";
+  window.addEventListener("hashchange", function () { var h = parseInt(location.hash.slice(1), 10); if (h && h - 1 !== cur) show(h - 1); });
 
+  document.querySelectorAll(".timer").forEach(function (t, idx) {
+    var total = parseInt(t.dataset.sec, 10), left = total, id = null, btn = t.querySelector(".tbtn"), val = t.querySelector(".tval");
+    function fmt(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+    function tick() { left--; val.textContent = fmt(Math.max(0, left)); if (left <= 0) { clearInterval(id); id = null; val.classList.add("done"); val.textContent = "Time"; btn.textContent = "Restart"; try { var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(); o.frequency.value = 660; o.connect(a.destination); o.start(); setTimeout(function () { o.stop(); }, 350); } catch (e) {} } }
+    btn.addEventListener("click", function () {
+      if (id) { clearInterval(id); id = null; btn.textContent = "Resume"; return; }
+      if (left <= 0) { left = total; val.classList.remove("done"); val.textContent = fmt(left); }
+      id = setInterval(tick, 1000); btn.textContent = "Pause";
+    });
+  });
+  var h0 = parseInt(location.hash.slice(1), 10); show(h0 ? h0 - 1 : 0);
+})();
+
+</script>
 </body>
 </html>
